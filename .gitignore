@@ -1,0 +1,6 @@
+*.temp
+*.asv
+*.gpr.json
+*.mat
+GPR_Results/
+GPR_Sonuclar/

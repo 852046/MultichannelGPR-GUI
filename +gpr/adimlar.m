@@ -1,0 +1,86 @@
+function K = adimlar()
+% Kullanılabilir bütün işlem adımlarının kataloğu (hücre dizisi).
+% id'ler MultichannelGPR settings.txt'deki do_* adlarıyla aynıdır;
+% ozgun=false olanlar programın Processing klasöründe vardır ama
+% Processing.m / settings.txt zincirinde yoktur.
+p = @(k,e,b,v,a,u,s,tur,varargin) struct('k',k,'etiket',gpr.T(e),'birim',gpr.T(b),'v',{v},'alt',a,'ust',u,'adim',s,'tur',secim(tur),'not',notu(varargin{:}));
+N = 'sayi';
+K = { ...
+ ... % --- temizlik
+ ad('izOnarim','Repair dead traces','temizlik',false,'traceInterpolation','Interpolates traces with a very low or very high mean amplitude from their neighbours.', ...
+   {p('alt','Lower limit factor','× mean',2,1.1,50,.5,N,'A trace is repaired if its mean amplitude is below 1/factor of the mean of all traces.') p('ust','Upper limit factor','× mean',2,1.1,50,.5,N)})
+ ad('DCremoval','Remove amplitude offset','temizlik',true,'DCremoval','Subtracts its own mean from each trace (DC removal).',{})
+ ad('medfilt','Median filter, along trace','temizlik',true,'medfilt','Removes single-sample spikes. Placed before the band-pass, it keeps spikes from spreading.', ...
+   {p('numsamp','Window','samples',3,3,101,2,'tek')})
+ ad('medfilt_x','Median filter, horizontal','temizlik',true,'medfilt_x','Takes the median across neighbouring traces; suppresses single bad traces.', ...
+   {p('numsamp_x','Window','traces',3,3,101,2,'tek') p('tstart_x','Start time','ns',0,0,2000,1,N)})
+ ... % --- zaman
+ ad('t0shift','Time zero: constant shift','zaman',true,'t0shift','Shifts all traces up by the same t0. You can drag the line in the radargram.', ...
+   {p('t0s','t0','ns',5,0,2000,.2,N)})
+ ad('t0correction','Time zero: reference trace','zaman',true,'t0correction','Aligns each trace with the first one by cross-correlation, then cuts at t0. Needs an even number of samples.', ...
+   {p('t0','t0 in the first trace','ns',5,.2,2000,.2,N)})
+ ad('t0Threshold','Time zero: amplitude threshold','zaman',true,'t0corr_thresh','Starts each trace at the first sample that exceeds the threshold. A negative threshold searches in the negative direction.', ...
+   {p('threshold','Threshold','amplitude',1000,-1e6,1e6,100,N)})
+ ad('channelshift','Align channels','zaman',false,'channelshift','In multichannel data, shifts each channel to its best match with the first channel.', ...
+   {p('maxshift','Maximum shift','samples',40,1,400,5,N)})
+ ad('cutTWT','Cut time window','zaman',true,'cutTWT','Removes the deep part where the signal has died out. You can drag the line in the radargram.', ...
+   {p('cutT','End','ns',80,1,5000,5,N)})
+ ad('reduceNumberOfSamples','Change number of samples','zaman',true,'reduceNumberOfSamples','n > 1 keeps every n-th sample, n < 1 interpolates to a finer interval.', ...
+   {p('n','n','',2,.05,50,1,N)})
+ ... % --- frekans
+ ad('bandpass','Band-pass filter','frekans',true,'bandpass_gpr','Suppresses frequencies outside the antenna band. You can drag the limits in the spectrum.', ...
+   {p('fstart','Low frequency','MHz',100,1,10000,10,N) p('fend','High frequency','MHz',600,2,10000,10,N)})
+ ad('spectralWhitening','Spectral whitening','frekans',false,'spectralWhitening','Brings the frequencies within the band to similar power and sharpens reflections; then applies a band-pass.', ...
+   {p('fmin','Low frequency','MHz',100,1,10000,10,N) p('fmax','High frequency','MHz',600,2,10000,10,N) p('alpha','Alpha','',.01,.0001,1,.01,N,'Smaller values whiten more strongly.')})
+ ad('makeAmpSpec','Spectrum checkpoint','frekans',true,'makeAmpspec','Does not change the data; exports the amplitude spectrum at this point of the chain.',{})
+ ... % --- yatay
+ ad('removeMeanTrace','Background removal','yatay',true,'removeHorizontalLines','Subtracts the mean or median trace and removes horizontal banding. Can also weaken real horizontal layers.', ...
+   {p('meanMedian','Method','',1,1,2,1,'secim:Mean|Median') p('numberOfTraces','Window (0: whole profile)','traces',0,0,5000,10,N)})
+ ad('kHighpass','Horizontal high-pass (k)','yatay',true,'k_highpass','Removes components with long horizontal wavelengths. Needs more than 24 traces.', ...
+   {p('kcutoff','Cut-off wavenumber','1/m',.1,.005,20,.05,N)})
+ ... % --- genlik
+ ad('applyGain','Gain curve','genlik',true,'applygain','Gain in dB at evenly spaced points along the window. You can drag the points on the trace.', ...
+   {p('g','Points','dB',[-20 0 10 15 20],-100,150,5,'egri')})
+ ad('sphericalDivergence','Spherical divergence correction','genlik',true,'sphericalDivergence','Multiplies the amplitude by time; restores the loss caused by the growing wavefront.',{})
+ ad('attenuationCorrection','Attenuation correction','genlik',true,'attenuationcorrection','Exponentially restores the amplitude absorbed by conductive ground.', ...
+   {p('sigma','Conductivity','S/m',.002,0,5,.001,N) p('eps','Relative permittivity','',15,1,81,1,N)})
+ ad('normalization','Trace normalisation','genlik',true,'normalize2d','Divides each trace by its own amplitude level. This removes amplitude differences between traces; use with care before slicing.', ...
+   {p('qclip','Quantile','0-1',.98,.5,1,.01,N)})
+ ad('envelope','Envelope','genlik',false,'envelope','Takes the instantaneous amplitude with the Hilbert transform; the oscillation goes, the energy stays.',{})
+ ... % --- geometri
+ ad('constTraceDist','Constant trace spacing','geometri',true,'constTraceDist','Bins the traces to a constant spacing. Required before migration.', ...
+   {p('dist','Trace spacing','m',.02,.001,5,.01,N)})
+ ad('interpolation','Fill missing traces','geometri',true,'interpolation','Fills empty traces linearly from their neighbours.', ...
+   {p('gap','Largest gap','traces',3,1,500,1,N)})
+ ad('turnProfiles','Turn profiles to one direction','geometri',true,'turnProfiles','Reverses profiles measured in the opposite direction; needed for zigzag surveys.',{})
+ ad('exchange_x_y','Exchange x and y','geometri',true,'exchange_x_y','Swaps the coordinate columns.',{})
+ ad('helmertTransformation','Helmert transformation','geometri',true,'helmert','Transforms local to global coordinates with a file of common points.', ...
+   {p('coordsfile','Point file','','',0,0,0,'dosya:*.txt','Columns: local x, local y, global x, global y.')})
+ ... % --- migrasyon
+ ad('migration','Isochrone migration','migrasyon',true,'isochrone_mig_2d_varV','Collapses hyperbolas to their apex and converts the vertical axis to depth. Needs a constant trace spacing.', ...
+   [hiz(p) {p('aperture_mig','Aperture angle','°',30,2,180,5,N)}])
+ ad('topomigration','Topographic correction and migration','migrasyon',true,'topomig2d_varV','Starts the traces at their true elevation; can migrate at the same time.', ...
+   [{p('flag','Operation','',1,1,2,1,'secim:Topographic correction only|Topographic migration') ...
+     p('topo_kaynak','Elevation','',1,1,2,1,'secim:z from the coordinates|topo.mat file') p('topofile','topo.mat','','',0,0,0,'dosya:*.mat','','topo_kaynak=2') ...
+     p('topo_yumusat','Smooth elevation (0: off)','traces',0,0,1001,5,N)} hiz(p) ...
+    {p('aperture_topomig','Aperture angle','°',30,2,180,5,N,'','flag=2') p('zmin','Lowest elevation','m',-2,-1e4,1e4,.5,N) p('zmax','Highest elevation','m',0,-1e4,1e4,.5,N)}])
+ };
+K = K(:)';
+end
+
+function h = hiz(p)
+h = {p('v_kaynak','Velocity','',1,1,3,1,'secim:Constant|From my picks (time-dependent)|vgrid.mat file') ...
+     p('v','v','m/ns',.1,.02,.3,.005,'sayi','','v_kaynak=1') p('vfile','vgrid.mat','','',0,0,0,'dosya:*.mat','','v_kaynak=3')};
+end
+
+function t = secim(t), if startsWith(t,'secim:'), t = ['secim:' gpr.T(t(7:end))]; end, end
+function s = notu(varargin), s = '';  if nargin, varargin{1} = gpr.T(varargin{1});  s = [varargin{:} '']; end, end
+
+function a = ad(id,isim,kat,ozgun,islev,aciklama,par)
+for i = 1:numel(par)                         % 'not' alanındaki görünme koşulunu ayır
+    par{i}.gorun = '';
+    s = regexp(par{i}.not,'(\w+=\d)$','match','once');
+    if ~isempty(s), par{i}.gorun = s; par{i}.not = erase(par{i}.not,s); end
+end
+a = struct('id',id,'ad',gpr.T(isim),'kat',kat,'ozgun',ozgun,'islev',islev,'aciklama',gpr.T(aciklama),'par',{par});
+end
