@@ -1,10 +1,10 @@
 function kok = yolKur()
 % Finds the MultichannelGPR folder and puts its function folders on the path.
 % The original program is not modified; only its functions are called.
-% Search order: next to this folder, one level further out, the folder chosen
+% Search order: around this folder (if it was unpacked inside the program), next to it, one level further out, the folder chosen
 % last time. If nothing is found, the user is asked once.
 bu = fileparts(fileparts(mfilename('fullpath')));  a = fileparts(bu);  b = fileparts(a);
-aday = [bul(a); bul(b)];
+aday = [tam(bu); tam(a); bul(a); bul(b)];
 if isempty(aday), aday = tam(getpref('GPRArayuz','mcgpr','')); end
 if isempty(aday) && ~batchStartupOptionUsed
     s = uigetdir(a,gpr.T('Choose the MultichannelGPR folder'));

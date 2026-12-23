@@ -26,17 +26,20 @@ switch bicim
         q = @(a) ilkAlan(fullfile(klasor,[a '.mat']));
         R = q('radargrams');  X = q('x');  G = q('global_coords');  t = q('t');  t = t(:)';
         if ~iscell(R), R = {R}; X = {X}; G = {G}; end
+        dolu = cellfun(@(z) size(z,2) > 1,R);  R = R(dolu);  X = X(dolu);  G = G(dolu);        % ölçülmemiş kanalların hücresi boştur
+        if isempty(R), gpr.hata('gpr:oku','radargrams.mat contains no profiles.'); end
         birim = "ns";  if t(1) > t(end) || t(end) < 25 && any(t < 0), birim = "m"; t = abs(t-t(1)); end
         ad = compose("profile_%03d",1:numel(R));  gr = 1:numel(R);  kn = ones(1,numel(R));
-        f = fullfile(klasor,'radargrams.txt');
-        if isfile(f)
+        f = fullfile(klasor,'radargrams.txt');  [ka,kg,kk] = kanallar(klasor,cellfun(@(z) size(z,2),R));
+        if ~isempty(ka), ad = ka;  gr = kg;  kn = kk;
+        elseif isfile(f)
             s = readlines(f);  s = s(2:end);  s = s(strlength(strtrim(s))>0);
             if numel(s) >= numel(R)
                 w = arrayfun(@(z) split(strtrim(z),sprintf('\t')),s(1:numel(R)),'uni',0);
                 if all(cellfun(@numel,w) >= 2), ad = cellfun(@(z) erase(z(2),[".DZT" ".DT1" ".rd3"]),w)'; end
                 if all(cellfun(@numel,w) >= 3)
                     kn = cellfun(@(z) str2double(z(3)),w)';
-                    if all(isfinite(kn)) && max(kn) > 1, [~,~,gr] = unique(ad,'stable'); gr = gr(:)'; ad = ad + " k" + kn; else, kn(:) = 1; end
+                    if all(isfinite(kn)) && max(kn) > 1, [~,~,gr] = unique(ad,'stable'); gr = gr(:)'; ad = ad + " ch" + kn; else, kn(:) = 1; end
                 end
             end
         end
@@ -56,6 +59,40 @@ switch bicim
         end
     otherwise, gpr.hata('gpr:oku','This format is not read directly: %s',bicim);
 end
+end
+
+function [ad,gr,kn] = kanallar(klasor, nx)
+% Çok kanallı sistemlerin betikleri radargrams.txt'ye tablo değil iki liste yazar: kanallar ve
+% profil numaraları. radargrams.mat'te her profilin kanalları art arda durur. Liste eksikse bir üst
+% klasördeki *_info_proc.mat dosyalarına bakılır ve iz sayıları tutuyorsa kullanılır.
+ad = strings(0);  gr = [];  kn = [];  n = numel(nx);  K = [];  N = [];
+f = fullfile(klasor,'radargrams.txt');
+if ~isfile(f), return, end
+s = strtrim(readlines(f));
+if ~startsWith(s(1),'Radargrams.mat contains channels'), return, end
+i = find(startsWith(s,'of profiles'),1);
+if ~isempty(i), K = sscanf(join(s(2:i-1)),'%f')';  N = sscanf(join(s(i+1:end)),'%f')'; end
+if isscalar(K) && K > 1 && n == K*numel(N), K = 1:K; end          % ImpulseRadar betiği listeyi değil kanal sayısını yazar
+if ~isempty(K) && n == numel(K)*numel(N)
+    pr = repelem(N,numel(K));  kn = repmat(K,1,numel(N));
+else
+    [pr,kn] = bilgiden(fileparts(klasor),nx);
+    if isempty(pr) && numel(K) > 1 && mod(n,numel(K)) == 0        % profil numaraları bilinmiyor: sırayla
+        pr = repelem(1:n/numel(K),numel(K));  kn = repmat(K,1,n/numel(K));
+    end
+end
+if isempty(pr), kn = [];  return, end
+ad = compose("profile_%03d",pr(:))';  [~,~,gr] = unique(pr,'stable');  gr = gr(:)';
+if numel(unique(kn)) > 1, ad = ad + " ch" + kn; end
+end
+function [pr,kn] = bilgiden(ust, nx)
+pr = [];  kn = [];  L = dir(fullfile(ust,'*_info_proc.mat'));
+no = arrayfun(@(q) str2double(regexp(q.name,'\d+(?=_info_proc\.mat$)','match','once')),L);  [no,i] = sort(no);  L = L(i);  iz = [];
+for j = 1:numel(L)
+    q = load(fullfile(ust,L(j).name));  q = struct2cell(q);  q = q{1};
+    for c = unique(q(3,:)), pr(end+1) = no(j);  kn(end+1) = c;  iz(end+1) = nnz(q(3,:)==c); end %#ok<AGROW>
+end
+if ~isequal(iz(:),nx(:)), pr = [];  kn = []; end
 end
 
 function p = yap(ad,d,t,x,gc,birim,f,B,grup,kanal)

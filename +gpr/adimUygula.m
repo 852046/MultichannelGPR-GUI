@@ -1,7 +1,7 @@
 function S = adimUygula(S, a, bag)
 % Tek işlem adımını MultichannelGPR fonksiyonlarıyla uygular.
 % S: d (örnek x iz), t (satır, ns ya da m), x (m), gc (koordinat), birim
-% bag: isteğe bağlı bağlam; grup (kanal hizalama), k (profil sırası)
+% bag: isteğe bağlı bağlam; grup (bu profilin kanal hizalaması yapılmış hali), k (profil sırası)
 if ~a.acik, return, end
 if nargin < 3, bag = struct(); end
 dt = S.t(2)-S.t(1);  p = a.par;
@@ -25,7 +25,7 @@ switch a.id
     case 't0Threshold',     S.d = t0corr_thresh(S.d, p.threshold);
     case 'channelshift'
         if ~isfield(bag,'grup') || isempty(bag.grup), dur('This data has one channel; channel alignment is for multichannel records.'); end
-        [G,sira] = bag.grup();  G = channelshift(G, round(p.maxshift));  S.d = G{sira};
+        S.d = bag.grup(round(p.maxshift));
     case 'cutTWT'
         if p.cutT < S.t(end), [S.d,S.t] = cutTWT(S.d, S.t, p.cutT); end
     case 'reduceNumberOfSamples'

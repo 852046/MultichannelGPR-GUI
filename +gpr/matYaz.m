@@ -10,6 +10,8 @@ for v = ["radargrams" "x" "global_coords" "t"], save(fullfile(klasor, v+".mat"),
 f = fopen(fullfile(klasor,'radargrams.txt'),'wt');  c = onCleanup(@() fclose(f));
 fprintf(f,'Nr.\tName\tChannel\n');
 % Velocity_2D.m ve radargrams2sgy.m adın son parçasında sayı bekler; yoksa sıra numarası eklenir (gpr.oku geri siler).
-if ~all(cellfun(@(a) ~isempty(regexp(a,'_\d+$','once')),adlar)), adlar = arrayfun(@(i) sprintf('%s_%d',adlar{i},i),1:numel(adlar),'uni',0); end
+sira = 1:numel(adlar);
+if max(kanal) > 1, adlar = regexprep(adlar,' ch\d+$','');  [~,~,sira] = unique(adlar,'stable'); end      % kanal ayrı sütunda; aynı profilin kanalları aynı adı taşır
+if ~all(cellfun(@(a) ~isempty(regexp(a,'_\d+$','once')),adlar)), adlar = arrayfun(@(i) sprintf('%s_%d',adlar{i},sira(i)),1:numel(adlar),'uni',0); end
 for i = 1:numel(adlar), fprintf(f,'%d\t%s\t%d\n',i,adlar{i},kanal(i)); end
 end

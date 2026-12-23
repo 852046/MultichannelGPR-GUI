@@ -705,5 +705,9 @@
 ["{0} × {1} × {2} cells", "{0} × {1} × {2} hücre"],
 ["{0}, {1} profiles, {2}", "{0}, {1} profil, {2}"],
 ["{0}: finished.", "{0}: bitti."],
-["× mean", "kat"]
+["× mean", "kat"],
+["The data was opened without processing. Build the chain on the Processing page.", "Veri işlenmeden açıldı. İşlem zincirini İşleme sayfasında kur."],
+["The script stopped after writing radargrams.mat: {0}. Check that all profiles are there.", "Betik radargrams.mat dosyasını yazdıktan sonra durdu: {0}. Bütün profillerin geldiğini denetle."],
+[" There is no position file (.cor or .tsp) in this folder; the original script needs one and will stop.", " Bu klasörde konum dosyası (.cor ya da .tsp) yok; özgün betik bunu ister ve durur."],
+["radargrams.mat contains no profiles.", "radargrams.mat içinde profil yok."]
 ]

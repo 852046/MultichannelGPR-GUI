@@ -6,6 +6,8 @@ dosya = fullfile(kok,strrep(bagil,'/',filesep));  [B,s] = gpr.betikCoz(dosya);
 for i = numel(B):-1:1
     if isfield(D,B{i}.k), s = [s(1:B{i}.bas-1) char(D.(B{i}.k)) s(B{i}.son+1:end)]; end
 end
+% MalaProcessing*.m, info'yu sildikten sonra kanal listesini yazarken yeniden ister; hata yutulur, liste eksik kalır. Kopyada silinmez.
+if contains(s,'unique(info(3,:))'), s = regexprep(s,'(?<=\n)[ \t]*clear info;',''); end
 [yer,ad] = fileparts(dosya);  no = char(datetime('now','Format','HHmmss_SSS'));
 R.is = fullfile(tempdir,'GPR_Arayuz_isler',[ad '_' no]);  mkdir(R.is);
 ka = ['gprk_' ad];  yaz(fullfile(R.is,[ka '.m']),s);

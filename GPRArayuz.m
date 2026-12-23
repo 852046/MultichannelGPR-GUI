@@ -19,6 +19,7 @@ classdef GPRArayuz < handle
     properties (SetAccess = private)
         kok; gAnahtar = ''
         onb = struct('k',{},'an',{},'S',{},'hata',{})   % ara aşamalar (son iki profil)
+        kan = struct('an','','G',{{}})                  % son hizalanan profilin kanalları
         son = {}                      % bütün profillerin son hali
         kuyruk = {}; mesgul = false; iptal = false; pk = {}; nb = 0
         cikis = false; isler = {}; gunluk = []; sonBildir = 0
@@ -110,7 +111,7 @@ classdef GPRArayuz < handle
         end
         function y = k_kapat(o,~), o.yukle([],''); y = true; end
         function yukle(o,Q,k)
-            o.P = Q;  o.klasor = k;  o.onb(:) = [];  o.son = cell(1,numel(Q));  o.G = [];  o.GB = [];  o.D = [];  o.gAnahtar = '';
+            o.P = Q;  o.klasor = k;  o.onb(:) = [];  o.son = cell(1,numel(Q));  o.kan.an = '';  o.G = [];  o.GB = [];  o.D = [];  o.gAnahtar = '';
         end
         function y = ozet(o)
             n = numel(o.P);  L = cell(1,n);
@@ -181,7 +182,13 @@ classdef GPRArayuz < handle
         end
         function b = baglam(o,k,B)
             b = struct('k',k,'grup',[]);  g = find([o.P.grup]==o.P(k).grup);
-            if numel(g) > 1, b.grup = @() deal(arrayfun(@(i) o.sade(i,B),g,'uni',0),find(g==k)); end
+            if numel(g) > 1, b.grup = @(ms) o.hizala(g,find(g==k),B,ms); end
+        end
+        function d = hizala(o,g,j,B,ms)
+        % channelshift bir profilin bütün kanallarını birlikte ister; sonuç kanaldan kanala saklanır.
+            an = [jsonencode({g ms}) strjoin(cellfun(@(a) jsonencode({a.id a.par}),B,'uni',0),'|')];
+            if ~strcmp(o.kan.an,an), o.kan = struct('an',an,'G',{channelshift(arrayfun(@(i) o.sade(i,B),g,'uni',0),ms)}); end
+            d = o.kan.G{j};
         end
         function d = sade(o,i,B), S = gpr.isle(o.P(i),B,[],struct('k',i)); d = S.d; end
         function S = islenmis(o,k,A)
@@ -258,10 +265,15 @@ classdef GPRArayuz < handle
             R = o.isler{v.no};  y = struct('durum','','gunluk','','mat','');
             try, y.durum = strtrim(fileread(fullfile(R.is,'durum.txt'),'Encoding','UTF-8')); catch, end
             try, s = fileread(fullfile(R.is,'gunluk.txt'),'Encoding','UTF-8');  y.gunluk = s(max(1,end-6000):end); catch, end
-            if strcmp(y.durum,'bitti') && ~isempty(R.klasor)            % üretilen radargrams.mat hangi klasörde?
+            if (strcmp(y.durum,'bitti') || startsWith(y.durum,'hata')) && ~isempty(R.klasor)            % üretilen radargrams.mat hangi klasörde?
                 m = dir(fullfile(R.klasor,'**','radargrams.mat'));  m = m([m.datenum] > R.once-1/86400);
                 if ~isempty(m), [~,i] = max([m.datenum]);  y.mat = m(i).folder; end
             end
+        end
+        function y = k_adimsiz(~,v)
+        % Betiğin yeni oluşturduğu settings.txt'de bütün adımları kapatır: veri ham açılır, işleme arayüzde yapılır.
+            f = fullfile(v.klasor,v.dosya);  s = regexprep(fileread(f),'(^|\n)(do_\w+)[ \t]+\d+','$1$2 0');
+            h = fopen(f,'w');  fwrite(h,s);  fclose(h);  y = true;
         end
         function y = k_goster(~,v)
             if ispc, system(sprintf('explorer "%s"',strrep(v.yol,'/','\'))); elseif ismac, system(sprintf('open "%s"',v.yol)); else, system(sprintf('xdg-open "%s" &',v.yol)); end

@@ -18,7 +18,7 @@ function betikFormu(b, d) {
 // Betiği ayrı MATLAB'de başlatır, bitene dek izler. on(durum) her yoklamada çağrılır.
 async function betikYurut(b, d, sec, on = () => {}) {
   const y = await iste('betikKos', { dosya: b.dosya, deger: d, klasor: sec.klasor || '', gizli: !!sec.gizli }); on({ durum: 'aciliyor', gunluk: '', no: y.no });
-  for (;;) { await new Promise(r => setTimeout(r, 1800)); if (sec.dur && sec.dur()) return null; const s = await iste('betikDurum', { no: y.no }); on({ ...s, no: y.no }); if (s.durum === 'bitti') return s; if (s.durum.startsWith('hata')) { const e = new Error(s.durum.slice(6)); e.gunluk = s.gunluk; throw e; } }
+  for (;;) { await new Promise(r => setTimeout(r, 1800)); if (sec.dur && sec.dur()) return null; const s = await iste('betikDurum', { no: y.no }); on({ ...s, no: y.no }); if (s.durum === 'bitti') return s; if (s.durum.startsWith('hata')) { if (sec.matYeter && s.mat) return s; const e = new Error(s.durum.slice(6)); e.gunluk = s.gunluk; throw e; } }
 }
 const DURUM_AD = d => d === 'aciliyor' ? cev('Starting MATLAB; the first start can take half a minute.') : d === 'calisiyor' ? cev('Running. The script opens its windows in a separate MATLAB.') : d === 'bitti' ? cev('Finished.') : d.startsWith('hata') ? cev('The script stopped: ') + d.slice(6) : '';
 
