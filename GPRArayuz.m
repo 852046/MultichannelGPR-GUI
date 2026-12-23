@@ -6,7 +6,7 @@ classdef GPRArayuz < handle
 % Everything you see is the page in the folder arayuz. This class passes the page's
 % commands (the k_* methods) to the original MultichannelGPR functions.
 %
-% Copyright (C) 2026 MHÇ (github.com/852046). GPL-3.0-or-later, see LICENSE.
+% Copyright (C) 2026 MHÇ (github.com/mhcetin). GPL-3.0-or-later, see LICENSE.
 % Calculations: MultichannelGPR by Tina Wunderlich, GPL-3.0.
 
     properties
